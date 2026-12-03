@@ -1,0 +1,5 @@
+[
+  {"action": "lot.open", "assert": {"code": "ok"}, "input": {"actual": "a1", "expected": {}, "params": {"pressure": 12, "salt": 5, "target": "feed", "water": 100}, "request": "r1", "sequence": 1, "time": 0}},
+  {"action": "membrane.configure", "assert": {"code": "ok"}, "input": {"actual": "a2", "expected": {}, "params": {"area": 1, "drop": 2, "end": 100, "rule": "rule", "start": 0, "train": "train"}, "request": "r2", "sequence": 2, "time": 0}},
+  {"action": "membrane.run", "assert": {"code": "ok", "result": {"osmotic_pressure": "2/1", "outputs": {"brine": {"pressure": "10/1", "salt": "249/50", "water": "80/1"}}, "permeated_salt": "1/50", "water": "20/1"}}, "input": {"actual": "a3", "expected": {"feed": 1, "train": 1}, "params": {"brine": "b", "permeate": "p", "permeate_pressure": 0, "request_water": 100, "source": "feed", "start": 0, "train": "train"}, "request": "r3", "sequence": 3, "time": 10}}
+]

@@ -1,0 +1,14 @@
+[
+  {"action": "lot.open", "assert": {"code": "ok"}, "input": {"actual": "a1", "expected": {}, "params": {"pressure": 0, "salt": 4, "target": "high", "water": 16}, "request": "r1", "sequence": 1, "time": 0}},
+  {"action": "lot.open", "assert": {"code": "ok"}, "input": {"actual": "a2", "expected": {}, "params": {"pressure": 0, "salt": 0, "target": "low", "water": 20}, "request": "r2", "sequence": 2, "time": 0}},
+  {"action": "lot.open", "assert": {"code": "ok"}, "input": {"actual": "a3", "expected": {}, "params": {"pressure": 10, "salt": 0, "target": "short", "water": 19}, "request": "r3", "sequence": 3, "time": 0}},
+  {"action": "exchanger.open", "assert": {"code": "ok"}, "input": {"actual": "a4", "expected": {}, "params": {"chamber_a": "A", "chamber_b": "B", "pair": "pair"}, "request": "r4", "sequence": 4, "time": 0}},
+  {"action": "exchanger.pump", "assert": {"code": "ok", "result": {"pump_energy": "20000/1"}}, "input": {"actual": "a5", "expected": {"high": 1}, "params": {"boost": 10, "source": "high", "target": "pumped"}, "request": "r5", "sequence": 5, "time": 0}},
+  {"action": "exchanger.fill", "assert": {"code": "ok"}, "input": {"actual": "a6", "expected": {"A": 1, "high": 2, "pumped": 1}, "params": {"chamber": "A", "side": "high", "source": "pumped"}, "request": "r6", "sequence": 6, "time": 0}},
+  {"action": "exchanger.fill", "assert": {"code": "ok"}, "input": {"actual": "a7", "expected": {"B": 1, "low": 1}, "params": {"chamber": "B", "side": "low", "source": "low"}, "request": "r7", "sequence": 7, "time": 0}},
+  {"action": "exchanger.displace", "assert": {"code": "ok", "result": {"exchanger_loss": "4000/1", "input_energy": "20000/1", "transferred_energy": "16000/1"}}, "input": {"actual": "a8", "expected": {"A": 2, "B": 2, "low": 2, "pair": 1, "pumped": 2}, "params": {"high_output": "spent", "low_output": "boosted", "pair": "pair"}, "request": "r8", "sequence": 8, "time": 0}},
+  {"action": "exchanger.drain", "assert": {"code": "ok", "result": {"released": "spent"}}, "input": {"actual": "a9", "expected": {"A": 3, "spent": 1}, "params": {"chamber": "A"}, "request": "r9", "sequence": 9, "time": 0}},
+  {"action": "exchanger.drain", "assert": {"code": "ok", "result": {"released": "boosted"}}, "input": {"actual": "a10", "expected": {"B": 3, "boosted": 1}, "params": {"chamber": "B"}, "request": "r10", "sequence": 10, "time": 0}},
+  {"action": "exchanger.depressurize", "assert": {"code": "ok", "result": {"empty_pressure_energy": 0}}, "input": {"actual": "a11", "expected": {"A": 4, "B": 4, "pair": 1}, "params": {"pair": "pair"}, "request": "r11", "sequence": 11, "time": 0}},
+  {"action": "exchanger.reverse", "assert": {"code": "ok", "result": {"round": 2}}, "input": {"actual": "a12", "expected": {"A": 5, "B": 5, "pair": 1}, "params": {"pair": "pair"}, "request": "r12", "sequence": 12, "time": 0}}
+]
