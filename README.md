@@ -57,8 +57,22 @@ python3 -B -m unittest
 | `crystal admit` / `crystal add-water` | `tank`, `source` |
 | `crystal evaporate` | `tank`, `outlet`, `amount` |
 | `crystal harvest` | `tank`, `product`, `dry_crystal`, `entrained_water` |
+| `crystal order` | `order`, `tank`, `sources`（列表）, `limit` |
+| `crystal check` / `crystal ship` | `order`, `packages`（列表）, `capacity`（可选） |
+| `crystal suggest` | `order`, `capacity` |
 
-膜规则窗和膜步区间均为左闭右开。第二笔规则发布须校验现有膜列版本。`displace` 要校验两腔和两腔内液份的版本，`drain` 要校验待排份及其腔，卸压校验双腔，换向校验双腔及腔对。晶槽进料和加水校验槽与来源液份。`show --id` 接受实体、实作或请求键，也可查 `@step/<actual>`、`@pump/<actual>` 和 `@recovery/<actual>` 凭证。`audit` 按提交事实复算，核对实体余额、按动作差额及按案差额。压力账式为期初压力能加泵能等于在账压力能加膜段损耗与置换耗散，回收转移量单列。水盐在账包含可用、腔内、待排、槽存、蒸发和产品。
+膜规则窗和膜步区间均为左闭右开。第二笔规则发布须校验现有膜列版本。`displace` 要校验两腔和两腔内液份的版本，`drain` 要校验待排份及其腔，卸压校验双腔，换向校验双腔及腔对。晶槽进料和加水校验槽与来源液份。`show --id` 接受实体、实作或请求键，也可查 `@step/<actual>`、`@pump/<actual>` 和 `@recovery/<actual>` 凭证。`audit` 按提交事实复算，核对实体余额、按动作差额及按案差额。压力账式为期初压力能加泵能等于在账压力能加膜段损耗与置换耗散，回收转移量单列。水盐在账包含可用、腔内、待排、槽存、蒸发和产品；已发运湿盐作为已交付出项继续纳入整案审计。
+
+### 发运核定与标记盐来源
+
+一张交货单（`crystal order`）对应一个专用晶槽，开单时约定待追踪的膜浓水料号 `sources` 与累计限额 `limit`。只允许从空槽或从未入料的期初槽建单；每个指定料号必须是 `membrane run` 已产出的零压浓水份。期初盐与未指定入槽料不带标记，指定料份里的盐全部带标记；标记只表示来源，物料仍按单盐相平衡记账。`crystal check` 与 `crystal suggest` 是查询动作，不占坐标、不改库存，同报文重送返回原回执。
+
+入槽的盐先进液相，再按原水量和总盐重算相平衡。蒸发出项不带盐；夹液带出的标记盐按收取前液相比例确定，析出、回溶或取干晶时只知转移盐总量而不知其中标记盐量。系统允许一切与各步实际相量、出处和守恒相容的分配，把标记盐在液相与固相间的分配建成线性规划，用精确分数的符号 Big-M 单纯形求已发各包与拟发各包在**同一套可行分配**下合计可带走的最大标记盐（整车联合上界）。逐包按槽内平均比例分盐会高估，单包上界简单相加会违反守恒，均不采用。
+
+- `crystal check` 核车：返回整车联合上界、限额、最坏额度余量及每包干晶/夹液标记盐明细，不落出库。
+- `crystal ship` 实报：按当前账况重算联合上界，仅当累计上界不超过限额才把整车登记为 `delivered`，否则拒收，不登记部分出库也不改槽存。已发包不能再装；同报文重送返回原回执。
+- `crystal suggest` 无清单建议：在车载上限 `capacity` 内，先最大化装车质量（尽量装满），同质量偏好累计上界最小（给后车保留最大余量），再按包名字典序确定唯一默认办法，重查稳定；回执列出选中的包、占用接料位 `positions` 与发运后最坏额度余量。
+- 同一包盐离槽后，后续补水、蒸发或入料都不改变它早先可能带走的盐；联合上界始终基于槽的完整事件历史重算。
 
 ### 回执及理由码
 
@@ -73,6 +87,7 @@ python3 -B -m unittest
 | 零流的 `result.reason` | `osmotic_equilibrium`, `below_osmotic_pressure`, `no_request` |
 | 双腔 | `invalid_boost`, `wrong_side`, `chamber_not_empty`, `fill_mass`, `fill_pressure`, `both_chambers_must_be_full`, `nothing_to_drain`, `both_chambers_must_be_drained`, `both_chambers_must_be_depressurized` |
 | 晶槽 | `invalid_initial_phases`, `pressurized_feed`, `pure_water_required`, `evaporation_amount`, `harvest_solid_amount`, `harvest_water_amount` |
+| 发运核定 | `invalid_order_source`, `invalid_order_limit`, `order_tank_busy`, `duplicate_order`, `tank_mismatch`, `shipment_empty`, `package_not_available`, `capacity_exceeded`, `shipment_limit_exceeded`, `shipment_account_infeasible` |
 | 审计及演示 | `audit_mismatch`, `fixture_mismatch` |
 
 ## 合成案卷与手算

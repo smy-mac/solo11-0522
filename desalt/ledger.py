@@ -32,7 +32,24 @@ ACTIONS = {
     'crystal.add-water': (crystal.add_water, 'tank source'),
     'crystal.evaporate': (crystal.evaporate, 'tank outlet #amount'),
     'crystal.harvest': (crystal.harvest, 'tank product #dry_crystal #entrained_water'),
+    'crystal.order': (crystal.open_order, 'order tank *sources #limit'),
+    'crystal.check': (crystal.check, 'order *packages ?capacity'),
+    'crystal.ship': (crystal.ship, 'order *packages ?capacity'),
+    'crystal.suggest': (crystal.suggest, 'order #capacity'),
 }
+
+NON_PHYSICAL = frozenset(('plan', 'crystal.check', 'crystal.suggest'))
+
+
+def _cast_field(spec, raw):
+    prefix, name = spec[0], spec.lstrip('#@*?')
+    if prefix == '*':
+        require(isinstance(raw, list) and raw and all(
+            isinstance(item, str) and bool(item.strip()) for item in raw), 'invalid_parameters')
+        return [identity(item) for item in raw]
+    if prefix == '?':
+        return None if raw is None else quantity(raw)
+    return {'#': quantity, '@': natural}.get(prefix, identity)(raw)
 
 
 def normalize(action, payload):
@@ -41,16 +58,21 @@ def normalize(action, payload):
     require(isinstance(payload, dict) and mandatory <= payload.keys() <= mandatory | optional,
             'invalid_envelope')
     require(action in ACTIONS and payload.get('action', action) == action, 'invalid_action')
-    fields = {f.lstrip('#@'): {'#': quantity, '@': natural}.get(f[0], identity)
-              for f in ACTIONS[action][1].split()}
+    specs = ACTIONS[action][1].split()
+    fields = {spec.lstrip('#@*?'): spec for spec in specs}
+    optional_fields = {spec.lstrip('#@*?') for spec in specs if spec[0] in '*?'}
     raw_params = payload['params']
-    require(isinstance(raw_params, dict) and raw_params.keys() == fields.keys(), 'invalid_parameters')
+    require(isinstance(raw_params, dict)
+            and set(raw_params.keys()) <= fields.keys()
+            and fields.keys() - optional_fields <= raw_params.keys(), 'invalid_parameters')
     expected = payload['expected']
     require(isinstance(expected, dict), 'invalid_expected_versions')
     result = {k: identity(payload[k]) for k in ('case', 'request', 'actual', 'work_order', 'rejection')
               if k in payload}
     result.update(action=action, time=natural(payload['time']), sequence=natural(payload['sequence']),
-                  params={k: cast(raw_params[k]) for k, cast in fields.items()},
+                  params={name: _cast_field(fields[name], raw_params[name])
+                          if name in raw_params else None
+                          for name in fields},
                   expected={identity(k): natural(v) for k, v in expected.items()})
     return result
 
@@ -195,7 +217,7 @@ def _submit(db, fact):
     ctx = Context(db, fact)
     db.execute('SAVEPOINT business')
     try:
-        physical = fact['action'] != 'plan'
+        physical = fact['action'] not in NON_PHYSICAL
         if physical:
             mark = db.execute('SELECT second, sequence FROM coordinates WHERE case_id=? ORDER BY rowid DESC LIMIT 1',
                               (case,)).fetchone()
