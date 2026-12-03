@@ -27,8 +27,8 @@ def create(ctx, target, liq, parents=(), state='available', destination=None):
     return ctx.create(target, 'lot', **liq, parents=list(parents), state=state, destination=destination)
 
 
-def consume(ctx, item, destination, state='consumed'):
-    return ctx.update(item, destination=destination, state=state)
+def consume(ctx, item, destination, state='consumed', **extra):
+    return ctx.update(item, destination=destination, state=state, **extra)
 
 
 def opening(ctx, target, water, salt, pressure):

@@ -17,7 +17,7 @@ def totals(items):
     water = salt = pressure = heat = evaporated = Fraction(0)
     for item in items.values():
         kind = item['kind']
-        if kind == 'lot' and item['state'] in ('available', 'in_chamber', 'pending'):
+        if kind == 'lot' and item['state'] in ('available', 'in_chamber', 'pending', 'reserved'):
             water += quantity(item['water'])
             salt += quantity(item['salt'])
             pressure += lot.energy(item)

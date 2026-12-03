@@ -44,6 +44,11 @@ def natural(value):
     return value
 
 
+def structure(value):
+    require(isinstance(value, (list, dict)), 'invalid_parameters')
+    return value
+
+
 def identity(value):
     require(isinstance(value, str) and bool(value.strip()), 'invalid_identity')
     return value

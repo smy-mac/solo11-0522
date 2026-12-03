@@ -48,6 +48,7 @@ python3 -B -m unittest
 | `membrane configure` | `train`, `rule`, `start`, `end`, `area`, `drop` |
 | `membrane run` | `train`, `source`, `permeate`, `brine`, `start`, `permeate_pressure`, `request_water` |
 | `exchanger open` | `pair`, `chamber_a`, `chamber_b`（初始分别高、低） |
+| `exchanger assign` | `ticket`, `high`, `low`, `items` |
 | `exchanger pump` | `source`, `target`, `boost` |
 | `exchanger fill` | `chamber`, `side`（`high` 或 `low`）, `source` |
 | `exchanger displace` | `pair`, `high_output`, `low_output` |
@@ -58,7 +59,9 @@ python3 -B -m unittest
 | `crystal evaporate` | `tank`, `outlet`, `amount` |
 | `crystal harvest` | `tank`, `product`, `dry_crystal`, `entrained_water` |
 
-膜规则窗和膜步区间均为左闭右开。第二笔规则发布须校验现有膜列版本。`displace` 要校验两腔和两腔内液份的版本，`drain` 要校验待排份及其腔，卸压校验双腔，换向校验双腔及腔对。晶槽进料和加水校验槽与来源液份。`show --id` 接受实体、实作或请求键，也可查 `@step/<actual>`、`@pump/<actual>` 和 `@recovery/<actual>` 凭证。`audit` 按提交事实复算，核对实体余额、按动作差额及按案差额。压力账式为期初压力能加泵能等于在账压力能加膜段损耗与置换耗散，回收转移量单列。水盐在账包含可用、腔内、待排、槽存、蒸发和产品。
+膜规则窗和膜步区间均为左闭右开。第二笔规则发布须校验现有膜列版本。`displace` 要校验两腔和两腔内液份的版本，`drain` 要校验待排份及其腔，卸压校验双腔，换向校验双腔及腔对。晶槽进料和加水校验槽与来源液份。`show --id` 接受实体、实作或请求键，也可查 `@step/<actual>`、`@pump/<actual>` 和 `@recovery/<actual>` 凭证。`audit` 按提交事实复算，核对实体余额、按动作差额及按案差额。压力账式为期初压力能加泵能等于在账压力能加膜段损耗与置换耗散，回收转移量单列。水盐在账包含可用、签发保留、腔内、待排、槽存、蒸发和产品。
+
+`exchanger assign` 在装腔前为整张交班单配齐高、低压来料。`high`、`low` 是可用料号列表，`items` 逐项给出空双腔 `pair`、下游膜列 `train`、运行起止秒 `start`/`end`、`permeate_pressure`、`request_water` 和最低交付水量 `minimum_water`。签发按置换混合口径算出低侧排液的真实组分与压力，再用膜口径核定各项预计透水量：规则须已发布且覆盖全段，已入账膜实作不得占窗，每份来料全单最多用一次，所有列达下限才签发。取舍取各列达标余量升序序列最大（余量留给最接近下限的列）的配法，平局按料号字典序，同一账况重算选择稳定。签发即占住选定的料（`reserved`，归到某轮某侧）和本轮装填位置，不装液、不记回能或产水；`fill` 只认归属位置，被占料经其余入口一律 `lot_unavailable`。无解或争料时签发整体拒绝，来料与腔位保持可用。回执逐项列出配到的料、预计透水量和达标余量。
 
 ### 回执及理由码
 
@@ -72,6 +75,7 @@ python3 -B -m unittest
 | 膜步 | `invalid_rule`, `rule_overlap`, `invalid_run_interval`, `run_overlap`, `rule_unavailable_for_interval`, `lot_not_available_at_start`, `zero_feed_water`, `invalid_run_parameters` |
 | 零流的 `result.reason` | `osmotic_equilibrium`, `below_osmotic_pressure`, `no_request` |
 | 双腔 | `invalid_boost`, `wrong_side`, `chamber_not_empty`, `fill_mass`, `fill_pressure`, `both_chambers_must_be_full`, `nothing_to_drain`, `both_chambers_must_be_drained`, `both_chambers_must_be_depressurized` |
+| 签单 | `invalid_assignment`, `no_feasible_assignment`, `chamber_reserved`, `assignment_mismatch` |
 | 晶槽 | `invalid_initial_phases`, `pressurized_feed`, `pure_water_required`, `evaporation_amount`, `harvest_solid_amount`, `harvest_water_amount` |
 | 审计及演示 | `audit_mismatch`, `fixture_mismatch` |
 

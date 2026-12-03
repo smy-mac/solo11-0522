@@ -8,6 +8,12 @@ def overlaps(start, end, other):
     return start < other['end'] and other['start'] < end
 
 
+def flux(water, salt, pressure, area, permeate_pressure, duration, request_water):
+    osmotic = 40 * salt / water
+    effective = pressure - permeate_pressure - osmotic
+    return min(water, Fraction(1, 5) * area * max(0, effective) * duration, request_water)
+
+
 def configure(ctx, train, rule, start, end, area, drop):
     require(start < end and area > 0 and drop >= 0, 'invalid_rule')
     existing = ctx.find(train)
@@ -41,8 +47,8 @@ def run(ctx, train, source, permeate, brine, start, permeate_pressure, request_w
             'invalid_run_parameters')
     osmotic = 40 * salt / water
     effective = pressure - permeate_pressure - osmotic
-    through = min(water, Fraction(1, 5) * quantity(rule['area']) * max(0, effective)
-                  * (end - start), request_water)
+    through = flux(water, salt, pressure, quantity(rule['area']), permeate_pressure,
+                   end - start, request_water)
     carry = through * salt / water / 50
     out_permeate = lot.liquid(through, carry, permeate_pressure)
     out_brine = lot.liquid(water - through, salt - carry, pressure - drop)

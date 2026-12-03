@@ -4,7 +4,7 @@ import sqlite3
 from contextlib import contextmanager
 
 from . import crystal, exchanger, lot, membrane
-from .model import Rejected, dump, identity, natural, quantity, require
+from .model import Rejected, dump, identity, natural, quantity, require, structure
 
 
 def plan(ctx, plan_id, intended_action, source, target, start, end, rule):
@@ -21,6 +21,7 @@ ACTIONS = {
     'membrane.configure': (membrane.configure, 'train rule @start @end #area #drop'),
     'membrane.run': (membrane.run, 'train source permeate brine @start #permeate_pressure #request_water'),
     'exchanger.open': (exchanger.open_pair, 'pair chamber_a chamber_b'),
+    'exchanger.assign': (exchanger.assign, 'ticket %high %low %items'),
     'exchanger.pump': (exchanger.pump, 'source target #boost'),
     'exchanger.fill': (exchanger.fill, 'chamber side source'),
     'exchanger.displace': (exchanger.displace, 'pair high_output low_output'),
@@ -41,7 +42,7 @@ def normalize(action, payload):
     require(isinstance(payload, dict) and mandatory <= payload.keys() <= mandatory | optional,
             'invalid_envelope')
     require(action in ACTIONS and payload.get('action', action) == action, 'invalid_action')
-    fields = {f.lstrip('#@'): {'#': quantity, '@': natural}.get(f[0], identity)
+    fields = {f.lstrip('#@%'): {'#': quantity, '@': natural, '%': structure}.get(f[0], identity)
               for f in ACTIONS[action][1].split()}
     raw_params = payload['params']
     require(isinstance(raw_params, dict) and raw_params.keys() == fields.keys(), 'invalid_parameters')
