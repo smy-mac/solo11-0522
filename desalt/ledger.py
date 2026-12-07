@@ -3,7 +3,7 @@ import json
 import sqlite3
 from contextlib import contextmanager
 
-from . import crystal, exchanger, lot, membrane
+from . import acceptance_handlers, crystal, exchanger, lot, membrane
 from .model import Rejected, dump, identity, natural, quantity, require
 
 
@@ -32,7 +32,21 @@ ACTIONS = {
     'crystal.add-water': (crystal.add_water, 'tank source'),
     'crystal.evaporate': (crystal.evaporate, 'tank outlet #amount'),
     'crystal.harvest': (crystal.harvest, 'tank product #dry_crystal #entrained_water'),
+    'acceptance.open-dossier': (acceptance_handlers.open_dossier,
+                                'dossier pair train service_segment displace_actual '
+                                'drain_actual step_actual #c_low #c_high #e_low #e_high'),
+    'acceptance.measurement': (acceptance_handlers.record_measurement,
+                               'dossier measurement pair train displace_actual '
+                               'drain_actual step_actual !observations'),
+    'acceptance.propose': (acceptance_handlers.propose_draft, 'dossier !draft'),
+    'acceptance.issue': (acceptance_handlers.issue_permit,
+                         'dossier permit !drafts preference'),
+    'acceptance.check': (acceptance_handlers.check_work_order,
+                         'permit #salt #back_pressure #permeate'),
 }
+
+# 验收域不扣液、不记产水：不参与坐标水位，且嵌套参数走专用规整。
+NON_PHYSICAL = {'plan'} | set(acceptance_handlers.HANDLERS)
 
 
 def normalize(action, payload):
@@ -41,8 +55,18 @@ def normalize(action, payload):
     require(isinstance(payload, dict) and mandatory <= payload.keys() <= mandatory | optional,
             'invalid_envelope')
     require(action in ACTIONS and payload.get('action', action) == action, 'invalid_action')
-    fields = {f.lstrip('#@'): {'#': quantity, '@': natural}.get(f[0], identity)
-              for f in ACTIONS[action][1].split()}
+    fields = {}
+    for token in ACTIONS[action][1].split():
+        name = token.lstrip('#@!')
+        if token[0] == '#':
+            cast = quantity
+        elif token[0] == '@':
+            cast = natural
+        elif token[0] == '!':
+            cast = 'nested'
+        else:
+            cast = identity
+        fields[name] = cast
     raw_params = payload['params']
     require(isinstance(raw_params, dict) and raw_params.keys() == fields.keys(), 'invalid_parameters')
     expected = payload['expected']
@@ -50,7 +74,8 @@ def normalize(action, payload):
     result = {k: identity(payload[k]) for k in ('case', 'request', 'actual', 'work_order', 'rejection')
               if k in payload}
     result.update(action=action, time=natural(payload['time']), sequence=natural(payload['sequence']),
-                  params={k: cast(raw_params[k]) for k, cast in fields.items()},
+                  params={k: (raw_params[k] if cast == 'nested' else cast(raw_params[k]))
+                          for k, cast in fields.items()},
                   expected={identity(k): natural(v) for k, v in expected.items()})
     return result
 
@@ -195,7 +220,7 @@ def _submit(db, fact):
     ctx = Context(db, fact)
     db.execute('SAVEPOINT business')
     try:
-        physical = fact['action'] != 'plan'
+        physical = fact['action'] not in NON_PHYSICAL
         if physical:
             mark = db.execute('SELECT second, sequence FROM coordinates WHERE case_id=? ORDER BY rowid DESC LIMIT 1',
                               (case,)).fetchone()
@@ -213,7 +238,9 @@ def _submit(db, fact):
         db.execute('RELEASE business')
         return _store_request(db, fact, serialized, _reply(str(exc), fact, seen_versions=ctx.seen))
     db.execute('RELEASE business')
+    result_code = result.pop('code', None)
     code = 'zero_flow' if fact['action'] == 'membrane.run' and not result['water'] else 'ok'
+    code = result_code or code
     receipt = _reply(code, fact, result=result, entities=ctx.changed, seen_versions=ctx.seen)
     db.execute('INSERT INTO facts VALUES (?,?,?,?)', (case, actual, semantic, dump(receipt)))
     if physical:

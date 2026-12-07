@@ -35,6 +35,10 @@ def parser():
         for action in ACTIONS:
             if action.startswith(domain+'.'):
                 command(group, action.split('.')[1]).add_argument('--input', required=True, type=Path)
+    acceptance = command(commands, 'acceptance').add_subparsers(dest='operation', required=True)
+    for action in ACTIONS:
+        if action.startswith('acceptance.'):
+            command(acceptance, action.split('.', 1)[1]).add_argument('--input', required=True, type=Path)
     command(commands, 'audit').add_argument('--case', required=True)
     query = command(commands, 'show')
     query.add_argument('--case', required=True)
